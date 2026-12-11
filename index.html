@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Nohid & Saniya Engagement</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -11,6 +11,7 @@
 <style>
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; }
+html, body { touch-action: pan-y; }
 img { max-width: 100%; }
 /* Layout: blush gatefold with wax seal opens onto one tall printed-style card: watercolour roses in two corners, gold arch with couple silhouette, gold-foil names, English then Urdu. Single light "printed paper" theme by choice. */
 :root {
@@ -592,6 +593,15 @@ body {
   }
   btn.addEventListener('click', () => playing ? pauseMusic() : playMusic());
 
+  /* ---------- always start at the top; no zoom ---------- */
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  const toTop = () => scrollTo(0, 0);
+  toTop(); addEventListener('load', toTop); addEventListener('pageshow', toTop);
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(ev => addEventListener(ev, e => e.preventDefault()));
+  addEventListener('touchmove', e => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+  let lastTap = 0;
+  addEventListener('touchend', e => { const n = Date.now(); if (n - lastTap < 300) e.preventDefault(); lastTap = n; }, { passive: false });
+
   /* ---------- scroll hint: show a cue, hint to scroll if the guest hasn't ---------- */
   const cue = document.getElementById('scrollcue');
   let cueT, autoT, userMoved = false;
@@ -610,10 +620,10 @@ body {
   let opened = false;
   gate.addEventListener('click', () => {
     if (opened) return; opened = true;
-    playMusic(); btn.hidden = false;
+    toTop(); playMusic(); btn.hidden = false;
     gate.classList.add('open');
     const s = reduce ? 0 : 1;
-    setTimeout(() => { cover.classList.add('gone'); document.body.classList.add('revealed'); sparkle(); armScrollHint(); }, 1500 * s);
+    setTimeout(() => { cover.classList.add('gone'); toTop(); document.body.classList.add('revealed'); sparkle(); armScrollHint(); }, 1500 * s);
   });
   document.getElementById('replay').addEventListener('click', () => {
     document.body.classList.remove('revealed'); cue.classList.remove('show');

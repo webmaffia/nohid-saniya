@@ -217,6 +217,14 @@ body {
 .music.playing .bars i:nth-child(2) { animation-delay: .25s; } .music.playing .bars i:nth-child(3) { animation-delay: .5s; } .music.playing .bars i:nth-child(4) { animation-delay: .15s; }
 @keyframes eq { 0%,100% { height: 25%; } 50% { height: 100%; } }
 
+.scrollcue { position: fixed; z-index: 30; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 16px; border: 0; cursor: pointer; border-radius: 999px;
+  font-family: var(--f-caps); font-size: 10px; letter-spacing: .34em; text-transform: uppercase; color: var(--wine);
+  background: rgba(255,250,246,.9); box-shadow: 0 10px 24px -12px rgba(126,48,73,.5); opacity: 0; visibility: hidden; transition: opacity .6s ease, visibility .6s; }
+.scrollcue.show { opacity: 1; visibility: visible; }
+.scrollcue svg { width: 16px; height: 16px; animation: nudge 1.5s ease-in-out infinite; }
+@keyframes nudge { 0%,100% { transform: translateY(-2px); } 50% { transform: translateY(4px); } }
+
 @media (max-width: 380px) { .info { grid-template-columns: 1fr; } .info .bar { width: 60%; height: 1px; justify-self: center; background: linear-gradient(90deg, transparent, var(--gold), transparent); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; transition-duration: .01ms !important; transition-delay: 0s !important; }
@@ -350,6 +358,8 @@ body {
   </article>
   <button class="replay" id="replay" type="button">Watch again</button>
 </main>
+
+<button class="scrollcue" id="scrollcue" type="button" aria-label="Scroll down to see the details">Scroll<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
 
 <button class="music" id="music" type="button" aria-label="Pause music" hidden><span class="bars"><i></i><i></i><i></i><i></i></span></button>
 
@@ -582,6 +592,19 @@ body {
   }
   btn.addEventListener('click', () => playing ? pauseMusic() : playMusic());
 
+  /* ---------- scroll hint: show a cue, hint to scroll if the guest hasn't ---------- */
+  const cue = document.getElementById('scrollcue');
+  let cueT, autoT, userMoved = false;
+  const target = () => document.querySelector('.info').getBoundingClientRect().top + scrollY - Math.max(80, innerHeight * .18);
+  const stopAuto = () => { userMoved = true; clearTimeout(autoT); cue.classList.remove('show'); };
+  ['wheel', 'touchstart', 'keydown', 'pointerdown'].forEach(ev => addEventListener(ev, e => { if (e.target !== cue && !cue.contains(e.target)) stopAuto(); }, { passive: true }));
+  addEventListener('scroll', () => { if (scrollY > 60) cue.classList.remove('show'); }, { passive: true });
+  cue.addEventListener('click', () => { stopAuto(); scrollTo({ top: target(), behavior: 'smooth' }); });
+  function armScrollHint() {
+    userMoved = false; clearTimeout(cueT); clearTimeout(autoT);
+    cueT = setTimeout(() => { if (!userMoved && scrollY < 60) cue.classList.add('show'); }, 2500);
+  }
+
   /* ---------- opening ---------- */
   const cover = document.getElementById('cover'), gate = document.getElementById('gate');
   let opened = false;
@@ -590,13 +613,13 @@ body {
     playMusic(); btn.hidden = false;
     gate.classList.add('open');
     const s = reduce ? 0 : 1;
-    setTimeout(() => { cover.classList.add('gone'); document.body.classList.add('revealed'); sparkle(); }, 1500 * s);
+    setTimeout(() => { cover.classList.add('gone'); document.body.classList.add('revealed'); sparkle(); armScrollHint(); }, 1500 * s);
   });
   document.getElementById('replay').addEventListener('click', () => {
-    document.body.classList.remove('revealed');
+    document.body.classList.remove('revealed'); cue.classList.remove('show');
     scrollTo({ top: 0 });
     void document.body.offsetWidth;
-    setTimeout(() => { document.body.classList.add('revealed'); sparkle(); }, 80);
+    setTimeout(() => { document.body.classList.add('revealed'); sparkle(); armScrollHint(); }, 80);
   });
 })();
 </script>
